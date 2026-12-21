@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Northwind Helpdesk Agent</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --surface-2: #1c232c;
+    --line: #263041;
+    --text: #e6edf3;
+    --muted: #8b98a8;
+    --accent: #4ade80;
+    --accent-dim: #1f6f45;
+    --warn: #f0b429;
+    --user: #1d3a5f;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    display: flex; flex-direction: column; height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--surface);
+  }
+  .logo {
+    width: 30px; height: 30px; border-radius: 8px; flex: 0 0 auto;
+    background: linear-gradient(135deg, var(--accent), #2dd4bf);
+    display: grid; place-items: center; color: #06210f; font-weight: 700; font-size: 14px;
+  }
+  h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: .01em; }
+  header .sub { color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  .pills { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .pill {
+    font: 11.5px/1 var(--mono); color: var(--muted); border: 1px solid var(--line);
+    padding: 6px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .pill b { color: var(--text); font-weight: 600; }
+  .pill.live { color: var(--accent); border-color: var(--accent-dim); }
+  main { flex: 1; overflow-y: auto; padding: 22px; }
+  .wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .row { display: flex; }
+  .row.user { justify-content: flex-end; }
+  .bubble {
+    background: var(--user); border: 1px solid #274b74; padding: 10px 14px;
+    border-radius: 14px 14px 4px 14px; max-width: 78%;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; max-width: 92%; border-left: 2px solid var(--accent-dim);
+  }
+  .card.blocked { border-left-color: #b42318; }
+  .card.escalated { border-left-color: var(--warn); }
+  .answer { white-space: pre-wrap; }
+  .cites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .cite {
+    font: 11.5px/1 var(--mono); color: #9fe7c0; background: #10251a;
+    border: 1px solid var(--accent-dim); padding: 5px 8px; border-radius: 6px;
+  }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-top: 11px;
+    font: 11.5px/1 var(--mono); color: var(--muted); align-items: center;
+  }
+  .meta .ok { color: var(--accent); }
+  .meta .bad { color: #f97066; }
+  details { margin-top: 10px; }
+  summary {
+    cursor: pointer; color: var(--muted); font: 11.5px/1 var(--mono);
+    list-style: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { color: var(--text); }
+  .trace { margin-top: 9px; border-top: 1px dashed var(--line); padding-top: 9px; }
+  .step {
+    display: grid; grid-template-columns: 110px 62px 1fr; gap: 10px;
+    font: 11.5px/1.6 var(--mono); color: var(--muted); padding: 2px 0;
+  }
+  .step b { color: #a5d6ff; font-weight: 600; }
+  .step .ms { color: #7d8590; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .example {
+    background: var(--surface-2); border: 1px solid var(--line); color: #c9d4e0;
+    padding: 8px 11px; border-radius: 999px; font-size: 13px; cursor: pointer;
+  }
+  .example:hover { border-color: var(--accent-dim); color: #fff; }
+  footer {
+    border-top: 1px solid var(--line); background: var(--surface); padding: 12px 22px 16px;
+  }
+  .composer { max-width: 860px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
+  input[type="text"] {
+    flex: 1; background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 12px 14px; font-size: 15px; outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent-dim); }
+  button {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+    border-radius: 10px; padding: 11px 15px; font-size: 14px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent-dim); }
+  button:disabled { opacity: .5; cursor: default; }
+  #mic { width: 46px; height: 46px; border-radius: 50%; padding: 0; display: grid; place-items: center; color: #b9c6d4; }
+  #mic:hover { color: #fff; }
+  #mic.listening { color: #ffb4ab; }
+  #mic.listening {
+    background: #4a1220; border-color: #f97066; color: #ffb4ab;
+    animation: pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(249,112,102,.5); } 50% { box-shadow: 0 0 0 10px rgba(249,112,102,0); } }
+  .under { max-width: 860px; margin: 8px auto 0; display: flex; gap: 16px; align-items: center;
+           color: var(--muted); font: 11.5px/1 var(--mono); }
+  .under label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .status { color: var(--accent); }
+  .status.warn { color: var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">N</div>
+  <div>
+    <h1>Northwind Helpdesk</h1>
+    <div class="sub">HR &amp; IT assistant · answers from the handbook, reads your records, raises tickets</div>
+  </div>
+  <div class="pills">
+    <span class="pill" id="pill-model">model: …</span>
+    <span class="pill" id="pill-db">data: …</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap" id="thread">
+    <div class="row">
+      <div class="card">
+        <div class="answer">Ask me anything about leave, expenses, equipment, access, security or remote work. I answer from the company handbook and cite the section, and I can look up your own record or raise a ticket.</div>
+        <div class="examples">
+          <button class="example">How many days of paid annual leave do I get?</button>
+          <button class="example">Who is my manager?</button>
+          <button class="example">My VPN keeps dropping every ten minutes</button>
+          <button class="example">Create a ticket because my access card stopped working</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="composer">
+    <button id="mic" title="Speak your question" aria-label="Speak your question">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+        <path d="M5 11a7 7 0 0 0 14 0"></path>
+        <line x1="12" y1="18" x2="12" y2="22"></line>
+      </svg>
+    </button>
+    <input id="input" type="text" placeholder="Ask a question, or press the mic and speak…" autocomplete="off" />
+    <button id="send">Send</button>
+  </div>
+  <div class="under">
+    <label><input type="checkbox" id="speak" checked /> speak replies</label>
+    <span id="status" class="status">ready</span>
+    <span id="voice-note"></span>
+  </div>
+</footer>
+
+<script>
+const thread = document.getElementById('thread');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const micBtn = document.getElementById('mic');
+const speakToggle = document.getElementById('speak');
+const statusEl = document.getElementById('status');
+const voiceNote = document.getElementById('voice-note');
+let busy = false;
+
+function setStatus(text, warn) {
+  statusEl.textContent = text;
+  statusEl.className = 'status' + (warn ? ' warn' : '');
+}
+
+async function loadHealth() {
+  try {
+    const res = await fetch('/api/health');
+    const h = await res.json();
+    const model = h.llm.is_real_model
+      ? `${h.llm.provider}:${h.llm.name}`
+      : `offline (${h.llm.name})`;
+    document.getElementById('pill-model').innerHTML = `model: <b>${model}</b>`;
+    document.getElementById('pill-db').innerHTML = `data: <b>${h.db}</b> · ${h.tools.length} MCP tools`;
+  } catch (err) {
+    setStatus('server not reachable', true);
+  }
+}
+
+function addUser(text) {
+  const row = document.createElement('div');
+  row.className = 'row user';
+  row.innerHTML = `<div class="bubble"></div>`;
+  row.querySelector('.bubble').textContent = text;
+  thread.appendChild(row);
+  row.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function addCard(payload) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const card = document.createElement('div');
+  card.className = 'card' + (payload.blocked ? ' blocked' : '') + (payload.escalate ? ' escalated' : '');
+
+  const answer = document.createElement('div');
+  answer.className = 'answer';
+  answer.textContent = payload.answer;
+  card.appendChild(answer);
+
+  if (payload.citations && payload.citations.length) {
+    const cites = document.createElement('div');
+    cites.className = 'cites';
+    payload.citations.forEach(c => {
+      const chip = document.createElement('span');
+      chip.className = 'cite';
+      chip.textContent = '[' + c.passage + '] ' + c.citation;
+      cites.appendChild(chip);
+    });
+    card.appendChild(cites);
+  }
+
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const verified = payload.verified
+    ? '<span class="ok">verified</span>'
+    : '<span class="bad">unverified</span>';
+  const bits = [
+    `intent ${payload.intent}`,
+    `confidence ${payload.confidence.toFixed(2)}`,
+    verified,
+    `${payload.total_ms} ms`,
+  ];
+  if (payload.flags && payload.flags.length) bits.push(payload.flags.join(', '));
+  meta.innerHTML = bits.map(b => `<span>${b}</span>`).join('');
+  card.appendChild(meta);
+
+  if (payload.trace && payload.trace.length) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = `▸ trace · ${payload.trace.length} steps`;
+    details.appendChild(summary);
+    const box = document.createElement('div');
+    box.className = 'trace';
+    payload.trace.forEach(step => {
+      const detail = Object.entries(step)
+        .filter(([k]) => !['node', 'ms'].includes(k))
+        .map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : v}`)
+        .join(' ');
+      const line = document.createElement('div');
+      line.className = 'step';
+      line.innerHTML = `<b>${step.node}</b><span class="ms">${step.ms} ms</span><span>${detail}</span>`;
+      box.appendChild(line);
+    });
+    details.appendChild(box);
+    card.appendChild(details);
+  }
+
+  row.appendChild(card);
+  thread.appendChild(row);
+  row.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function speak(text) {
+  if (!speakToggle.checked || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.rate = 1.02;
+  utterance.pitch = 1;
+  window.speechSynthesis.speak(utterance);
+}
+
+async function ask(text) {
+  if (!text.trim() || busy) return;
+  busy = true;
+  sendBtn.disabled = true;
+  setStatus('thinking…');
+  addUser(text);
+  input.value = '';
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text }),
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const payload = await res.json();
+    addCard(payload);
+    speak(payload.spoken || payload.answer);
+    setStatus('ready');
+  } catch (err) {
+    setStatus('request failed: ' + err.message, true);
+  } finally {
+    busy = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+
+sendBtn.addEventListener('click', () => ask(input.value));
+input.addEventListener('keydown', e => { if (e.key === 'Enter') ask(input.value); });
+document.querySelectorAll('.example').forEach(btn =>
+  btn.addEventListener('click', () => ask(btn.textContent)));
+
+// ---- voice in -------------------------------------------------------------
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+if (Recognition) {
+  recognition = new Recognition();
+  recognition.lang = 'en-IN';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  recognition.onstart = () => {
+    micBtn.classList.add('listening');
+    setStatus('listening…');
+  };
+  recognition.onend = () => {
+    micBtn.classList.remove('listening');
+    if (statusEl.textContent === 'listening…') setStatus('ready');
+  };
+  recognition.onerror = event => {
+    micBtn.classList.remove('listening');
+    setStatus('mic error: ' + event.error, true);
+  };
+  recognition.onresult = event => {
+    let transcript = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    input.value = transcript;
+    const final = event.results[event.results.length - 1].isFinal;
+    if (final) {
+      setStatus('heard you');
+      ask(transcript.trim());
+    }
+  };
+  micBtn.addEventListener('click', () => {
+    if (micBtn.classList.contains('listening')) {
+      recognition.stop();
+    } else {
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      recognition.start();
+    }
+  });
+} else {
+  micBtn.disabled = true;
+  voiceNote.textContent = 'voice input needs Chrome or Edge; typing works everywhere';
+}
+
+loadHealth();
+input.focus();
+
+// Deep link: /?q=<question> asks it on load. Handy for a demo, a bookmark, or a
+// link you paste to a colleague who wants to see the same answer.
+const preset = new URLSearchParams(location.search).get('q');
+if (preset) ask(preset);
+</script>
+</body>
+</html>

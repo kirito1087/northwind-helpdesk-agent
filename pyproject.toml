@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "helpdesk-agent"
+version = "0.1.0"
+description = "HR/IT helpdesk agent: LangGraph orchestration, RAG over policy docs, MCP server over Postgres, injection guardrails, voice in and out."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
+
+[tool.setuptools.packages.find]
+where = ["src"]
