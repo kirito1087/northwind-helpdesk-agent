@@ -23,6 +23,9 @@ ACCOUNT_PATTERNS = [
     r"\bwhat('s| is)\s+my\s+(department|title|role|designation|location|start\s+date|joining\s+date|employment\s+type)\b",
     r"\bmy\s+(assets?|laptop|devices?|equipment|hardware)\b",
     r"\b(which|what)\s+(laptop|device|assets?)\s+(do\s+i|have\s+i)\b",
+    # The passive form: "what equipment is assigned to me" is the same question
+    # as "what equipment do I have", and the wording the handbook uses.
+    r"\b(equipment|assets?|laptops?|devices?|hardware)\s+(is|are)\s+(assigned|allocated|issued)\s+to\s+me\b",
     r"\bmy\s+(profile|record|details|employee\s+record)\b",
     r"\bmy\s+(open\s+)?tickets?\b",
     r"\b(status|state)\s+of\s+my\s+tickets?\b",
@@ -65,7 +68,24 @@ HR_IT_KEYWORDS = {
     "cap", "limit", "client", "dinner", "lunch", "food", "bill", "invoice", "taxi",
     "cab", "mileage", "vendor", "budget", "claim", "claims", "reimbursed", "paid",
     "cost", "costs", "fee", "fees", "card", "corporate", "setup", "allowance",
+    "payslip", "reimbursement", "approve",
 }
+
+
+def _singular(word: str) -> str:
+    """Fold a trailing plural so 'expenses' meets 'expense' in the keyword set.
+
+    The keyword set is written the way the handbook writes things ("expense
+    claim", "payroll"), and employees write the plural ("who approves
+    expenses", "my payslips"). Without this, real HR questions fall through the
+    vocabulary gate and get refused as out of scope.
+    """
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
+HR_IT_KEYWORDS_SINGULAR = {_singular(word) for word in HR_IT_KEYWORDS}
 
 OUT_OF_SCOPE_PATTERNS = [
     r"\b(weather|stock\s+price|cricket|football|movie|recipe|restaurant|flight\s+to|hotel\s+in)\b",
@@ -134,10 +154,22 @@ def extract_title(question: str) -> str:
     text = re.sub(
         r"^(hi|hello|hey|please|pls|can you|could you|i want to|i need to|i'd like to|i would like to)\b[,\s]*",
         "", text, flags=re.I)
+    # The ticket phrase itself, allowing an adjective or two between the verb
+    # and the noun ("raise an urgent ticket") and the connector that usually
+    # follows it ("open a ticket about ...").
     text = re.sub(
-        r"\b(create|raise|open|log|file|submit)\s+(a\s+|an\s+|my\s+)?(new\s+)?(it\s+|hr\s+)?ticket\s*(for|about|because|that)?\s*",
+        r"\b(create|raise|open|log|file|submit|start)\s+"
+        r"(a\s+|an\s+|my\s+|the\s+)?(?:\w+\s+){0,2}?"
+        r"(new\s+)?(it\s+|hr\s+)?(ticket|case|request|complaint)\b"
+        r"(?:\s+(for|about|because|that|regarding)\b)?",
         "", text, flags=re.I)
-    text = text.strip(" .?!")
+    # What the strip leaves behind: a bare pronoun the ticket phrase pointed at
+    # ("... open a ticket for it") and politeness that sat mid-sentence
+    # ("I need a new monitor, please open a ticket").
+    text = re.sub(r"^(it|this|that)\b[,\s]*", "", text, flags=re.I)
+    text = re.sub(r"\bplease\b[,\s]*", "", text, flags=re.I)
+    text = re.sub(r"[,\s]*\b(it|this|that)\b[,\s]*$", "", text, flags=re.I)
+    text = text.strip(" .,;:?!-")
     if not text:
         text = "Helpdesk request"
     if len(text) > 120:
@@ -171,7 +203,7 @@ def classify(question: str) -> Route:
         lowered = text.lower()
         if re.search(r"\b(asset|laptop|device|equipment|hardware|monitor)\b", lowered):
             slots["lookup"] = "assets"
-        elif re.search(r"\b(ticket)\b", lowered):
+        elif re.search(r"\btickets?\b", lowered):
             slots["lookup"] = "tickets"
         elif re.search(r"\b(acknowledg|polic(y|ies)\s+(have\s+)?i)\b", lowered):
             slots["lookup"] = "acknowledgements"
@@ -183,8 +215,8 @@ def classify(question: str) -> Route:
     if out_of_scope:
         return Route("out_of_scope", 0.85, f"matched out-of-scope pattern {out_of_scope!r}")
 
-    words = set(re.findall(r"[a-z]+", text.lower()))
-    overlap = words & HR_IT_KEYWORDS
+    words = {_singular(word) for word in re.findall(r"[a-z]+", text.lower())}
+    overlap = words & HR_IT_KEYWORDS_SINGULAR
     if not overlap:
         return Route("out_of_scope", 0.6, "no HR or IT vocabulary in the question")
 
