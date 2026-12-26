@@ -43,7 +43,7 @@ is a chip, not a footnote: `leave-and-time-off.md`, annual leave."**
 
 Screen: click **trace · 5 steps** to expand it.
 
-**"This is the part I care about. Six steps, each with a timing: the input guard,
+**"This is the part I care about. Five steps, each with a timing: the input guard,
 the router deciding this is a policy question, retrieval, the answer, the
 verifier. When an answer is wrong I can see which step was wrong instead of
 guessing."**
@@ -93,10 +93,9 @@ and start again. Do not talk over a failed attempt.
 
 Screen: switch to the terminal, run `python3 -m pytest`.
 
-**"Seventy-two tests. They cover the guardrails, retrieval, the MCP server
-including a SQL injection attempt that gets stored as text, and the graph. This
-one is the ten graded questions from the assignment, including three injection
-attempts."**
+**"A hundred and twenty-six tests. They cover the guardrails, retrieval, the MCP
+server including a SQL injection attempt that gets stored as text, the router,
+and the graph."**
 
 ### 4:15 - 4:40 | The honest ending
 
