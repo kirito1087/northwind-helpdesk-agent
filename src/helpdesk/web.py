@@ -11,6 +11,7 @@ fallback, and the CLI is the same agent with no browser at all.
 from __future__ import annotations
 
 import logging
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -42,6 +43,23 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Northwind helpdesk agent", lifespan=lifespan)
 
 
+CITATION = re.compile(r"\[\d+\]")
+MARKDOWN = re.compile(r"\*\*|__|`")
+HEADING = re.compile(r"(?m)^#{1,6}\s+")
+
+
+def spoken_text(answer: str) -> str:
+    """The version the browser reads aloud: no citation markers, no markdown.
+
+    Strips every citation marker rather than the first four, so an answer with
+    five sources does not get read out as "bracket five".
+    """
+    text = CITATION.sub("", answer)
+    text = MARKDOWN.sub("", text)
+    text = HEADING.sub("", text)
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
+
+
 class ChatRequest(BaseModel):
     message: str
     user_email: str | None = None
@@ -64,9 +82,7 @@ async def chat(request: ChatRequest) -> dict:
     result = await agent.ask(request.message, user_email=request.user_email)
     payload = result.as_dict()
     # The client speaks this version: citations and markdown markers removed.
-    payload["spoken"] = (
-        result.answer.replace("[1]", "").replace("[2]", "").replace("[3]", "").replace("[4]", "")
-    )
+    payload["spoken"] = spoken_text(result.answer)
     return payload
 
 
