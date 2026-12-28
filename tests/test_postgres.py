@@ -20,10 +20,25 @@ from helpdesk.mcp_client import MCPToolClient
 
 PG_URL = os.environ.get("HELPDESK_TEST_PG_URL")
 
-pytestmark = pytest.mark.skipif(
-    not PG_URL, reason="set HELPDESK_TEST_PG_URL to run the Postgres path")
-
 EMPLOYEE = "arjun.mehta@northwind.example"
+
+
+@pytest.fixture(autouse=True)
+def require_a_database():
+    """Skip locally, but never skip in CI.
+
+    A developer with no Postgres gets a green suite, which is the point of the
+    SQLite fallback. In CI the postgres job exists only to run these tests, so a
+    missing DSN is a failure there, not a skip: otherwise the job would go green
+    having tested nothing.
+    """
+    if PG_URL:
+        return
+    if os.environ.get("CI"):
+        pytest.fail(
+            "HELPDESK_TEST_PG_URL is not set in CI, so every Postgres test would "
+            "skip and the job would pass without touching a database")
+    pytest.skip("set HELPDESK_TEST_PG_URL to run the Postgres path")
 
 
 @pytest.fixture
