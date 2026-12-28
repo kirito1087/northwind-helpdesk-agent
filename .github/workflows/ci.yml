@@ -36,3 +36,51 @@ jobs:
 
       - name: Run the test suite
         run: python -m pytest
+
+  postgres:
+    name: pytest (Python 3.10, Postgres 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: helpdesk
+          POSTGRES_PASSWORD: helpdesk
+          POSTGRES_DB: helpdesk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U helpdesk -d helpdesk"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      HELPDESK_TEST_PG_URL: postgresql://helpdesk:helpdesk@localhost:5432/helpdesk
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Load the schema and the seed data
+        run: |
+          python - <<'SQL'
+          import os, pathlib, psycopg2
+          with psycopg2.connect(os.environ["HELPDESK_TEST_PG_URL"]) as conn:
+              with conn.cursor() as cur:
+                  for name in ("db/schema.sql", "db/seed.sql"):
+                      cur.execute(pathlib.Path(name).read_text())
+          print("schema and seed loaded")
+          SQL
+
+      - name: Run the Postgres tests
+        run: python -m pytest tests/test_postgres.py
