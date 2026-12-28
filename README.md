@@ -294,12 +294,15 @@ docker-compose.yml  Postgres 16 with schema and seed loaded
 
 ## What I would do next
 
-1. **Run the Postgres path in CI** with a service container, so the backend that
-   the take-home asks for is exercised, not just written.
-2. **Semantic embeddings by default.** The hashing embedder is honest but blunt;
+The Postgres path now runs in CI: the `postgres` job in `.github/workflows/ci.yml`
+loads `db/schema.sql` and `db/seed.sql` into a Postgres 16 service container and
+runs `tests/test_postgres.py` against it, so the backend the take-home asks for is
+exercised and not just written.
+
+1. **Semantic embeddings by default.** The hashing embedder is honest but blunt;
    a small local sentence-embedding model would remove the lexical-overlap
    limitation without needing an API key.
-3. **Streaming answers**, so the voice interface starts speaking before the last
+2. **Streaming answers**, so the voice interface starts speaking before the last
    sentence is generated.
-4. **Ticket follow-up.** The agent can create a ticket but cannot tell you what
+3. **Ticket follow-up.** The agent can create a ticket but cannot tell you what
    happened to it afterwards; a status-check intent is the obvious next step.
