@@ -57,6 +57,9 @@ jobs:
           --health-retries 10
     env:
       HELPDESK_TEST_PG_URL: postgresql://helpdesk:helpdesk@localhost:5432/helpdesk
+      # This job exists only to run the Postgres tests, so a missing database
+      # must fail it rather than skip quietly. See tests/test_postgres.py.
+      HELPDESK_REQUIRE_PG: "1"
     steps:
       - uses: actions/checkout@v7
 
