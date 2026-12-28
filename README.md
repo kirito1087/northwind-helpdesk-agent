@@ -94,7 +94,7 @@ model that lies.
 ```bash
 python3 -m pip install -r requirements.txt
 python3 -m pip install -e .          # or: export PYTHONPATH=src
-python3 -m pytest -q                 # 133 passed
+python3 -m pytest -q                 # 133 passed, 6 skipped
 ```
 
 Ask a question from the terminal:
@@ -206,9 +206,9 @@ Two tests exist purely to keep this honest:
 ## Tests
 
 ```
-........................................................................ [ 54%]
-.............................................................            [100%]
-133 passed in 17.74s
+......................................................ssssss............ [ 51%]
+...................................................................      [100%]
+133 passed, 6 skipped in 18.26s
 ```
 
 What they cover:
@@ -287,7 +287,7 @@ db/                 Postgres schema and seed
 docs/policies/      7 handbook documents (the RAG corpus)
 docs/               eval results, Loom script, the hardest-part write-up
 eval/               the ten graded questions + shared harness
-tests/              133 tests
+tests/              139 tests (6 of them need Postgres)
 web/index.html      browser UI with Web Speech API
 docker-compose.yml  Postgres 16 with schema and seed loaded
 ```
