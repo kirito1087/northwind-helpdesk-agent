@@ -28,16 +28,17 @@ def require_a_database():
     """Skip locally, but never skip in CI.
 
     A developer with no Postgres gets a green suite, which is the point of the
-    SQLite fallback. In CI the postgres job exists only to run these tests, so a
-    missing DSN is a failure there, not a skip: otherwise the job would go green
+    SQLite fallback, and so does the ordinary CI job that runs the whole suite.
+    The postgres job sets HELPDESK_REQUIRE_PG, and there a missing DSN is a
+    failure: that job exists only to run these tests, so it must not go green
     having tested nothing.
     """
     if PG_URL:
         return
-    if os.environ.get("CI"):
+    if os.environ.get("HELPDESK_REQUIRE_PG"):
         pytest.fail(
-            "HELPDESK_TEST_PG_URL is not set in CI, so every Postgres test would "
-            "skip and the job would pass without touching a database")
+            "HELPDESK_TEST_PG_URL is not set, so every Postgres test would skip "
+            "and this job would pass without touching a database")
     pytest.skip("set HELPDESK_TEST_PG_URL to run the Postgres path")
 
 
