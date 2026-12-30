@@ -16,13 +16,20 @@ handbook. That is how I learned that the gate is not a threshold you tune once.
 It is a decision about which words count, so I moved tokenising and stemming into
 one shared module, added light verbs and spelled-out numbers to the stop list, and
 wrote twenty answerable and twelve off-topic questions to check the gate against.
+Ten of them live in `tests/test_rag.py`, five answerable and five off-topic, so the
+gate cannot drift without a test going red.
 
 The second half of the same problem is the numbers. An answer can be retrieved
 correctly and still state the wrong figure, so every number in the answer has to
 appear in the passage it cites. That check is the reason I trust the thing enough
 to demo it.
 
-With more time I would: run the Postgres backend in CI instead of only writing
-it, replace the hashing embedder with a small local sentence model so the gate
-stops depending on word overlap, and make ticket status a follow-up intent, since
-right now the agent can raise a ticket but cannot tell you what happened to it.
+With more time I would: replace the hashing embedder with a small local sentence
+model so the gate stops depending on word overlap, and make ticket status a
+follow-up intent, since right now the agent can raise a ticket but cannot tell you
+what happened to it.
+
+Running the Postgres backend in CI used to be on that list. It is not any more:
+the `postgres` job in `.github/workflows/ci.yml` loads the schema and the seed data
+into a Postgres 16 service container and runs `tests/test_postgres.py` against it
+on every push, so the backend is exercised and not just written.
