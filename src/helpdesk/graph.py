@@ -59,7 +59,7 @@ JSON_BLOCK = re.compile(r"\{.*\}", re.S)
 # Relevance gate. Below either of these the handbook does not actually cover the
 # question, and the honest answer is "I couldn't find that" rather than the
 # nearest section that happens to share a word. Tuned on 20 answerable and 12
-# off-topic questions; see docs/eval-results.md.
+# off-topic questions; ten of them are pinned in tests/test_rag.py.
 MIN_RELEVANCE_SCORE = 0.55
 MIN_LEXICAL_COVERAGE = 0.55
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
