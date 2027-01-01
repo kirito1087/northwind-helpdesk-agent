@@ -93,17 +93,17 @@ and start again. Do not talk over a failed attempt.
 
 Screen: switch to the terminal, run `python3 -m pytest`.
 
-**"A hundred and twenty-six tests. They cover the guardrails, retrieval, the MCP
-server including a SQL injection attempt that gets stored as text, the router,
-and the graph."**
+**"A hundred and forty-three tests here, and six more that need a real database.
+They cover the guardrails, retrieval, the MCP server including a SQL injection
+attempt that gets stored as text, the router, the graph, the HTTP layer and the
+CLI."**
 
 ### 4:15 - 4:40 | The honest ending
 
-**"Two things I would fix next. The Postgres backend is written but I could only
-run the SQLite fallback here, so it is untested against a real database. And the
-offline answerer matches words rather than meaning, so it can answer a near-miss
-topic; the citation is always shown so you can see when it does. With more time:
-Postgres in CI, and a small local embedding model to replace the word matching."**
+**"Two things I would fix next. The offline answerer matches words rather than
+meaning, so it can answer a near-miss topic; the citation is always shown so you
+can see when it does. And the agent can raise a ticket but cannot yet tell you
+what happened to it afterwards."**
 
 **"Repo is public, README has the architecture, the test output and how to run it
 with or without a key."**
@@ -112,7 +112,8 @@ with or without a key."**
 
 ## Checklist before you hit record
 
-- [ ] `python3 -m pytest` passes (all green, no skips you have to explain)
+- [ ] `python3 -m pytest` passes: 143 passed, and the 6 Postgres skips are
+      expected, because that job runs in CI against a real database
 - [ ] `http://127.0.0.1:8000` loads, the header shows `model: offline` and `data: sqlite-fallback`
 - [ ] Microphone permission already granted to Chrome for localhost
 - [ ] Volume up: the spoken reply is the point of the voice section
